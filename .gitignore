@@ -1,0 +1,8 @@
+# Ignore raw datasets
+data/row/
+
+# Ignore processed datasets
+data/processed/
+
+# Ignore large CSV files everywhere
+*.csv
