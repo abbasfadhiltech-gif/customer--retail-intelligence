@@ -1,11 +1,12 @@
-
 SET SEARCH_PATH TO row;
+
 
 -- ============================================================
 -- 1. CHECKING FOR DUPLICATES
 -- ============================================================
 
-SELECT *
+
+SELECT COUNT(*) AS dublicates
 FROM (
     SELECT *,
         COUNT(*) OVER (
@@ -32,6 +33,7 @@ WHERE cnt > 1;
 -- 2. CHECKING FOR NULLS
 -- ============================================================
 
+
 WITH nulls_checking AS (
     SELECT
         COUNT(*) AS total,
@@ -51,12 +53,98 @@ WITH nulls_checking AS (
 )
 
 SELECT *
-FROM nulls_Checking;
+FROM nulls_checking;
 
 
 -- ============================================================
--- 3. CHECKING SALES_VALUE
+-- 3. CHECKING HOUSEHOLD_KEY
 -- ============================================================
+
+
+SELECT
+    MAX(household_key) AS max_household_key,
+    MIN(household_key) AS min_household_key
+FROM row_transaction_data;
+
+
+-- ============================================================
+-- 4. CHECKING BASKET_ID
+-- ============================================================
+
+
+SELECT
+    MAX(basket_id) AS max_basket_id,
+    MIN(basket_id) AS min_basket_id
+FROM row_transaction_data;
+
+
+-- ============================================================
+-- 5. CHECKING DAY
+-- ============================================================
+
+
+SELECT
+    MAX(day) AS max_day,
+    MIN(day) AS min_day
+FROM row_transaction_data;
+
+
+-- ============================================================
+-- 6. CHECKING PRODUCT_ID
+-- ============================================================
+
+
+SELECT
+    MAX(product_id) AS max_product_id,
+    MIN(product_id) AS min_product_id
+FROM row_transaction_data;
+
+
+-- ============================================================
+-- 7. CHECKING QUANTITY
+-- ============================================================
+
+
+SELECT
+    MAX(quantity) AS max_quantity,
+    MIN(quantity) AS min_quantity,
+    AVG(quantity) AS avg_quantity
+FROM row_transaction_data;
+
+WITH quantity AS(
+SELECT 
+	quantity,
+	COUNT(*) AS quantity_cnt,
+	SUM(sales_value) AS sales_value
+FROM row_transaction_data
+GROUP BY quantity
+)
+,
+zero_quantity AS (
+SELECT 	quantity,sales_value 
+FROM
+row_transaction_data
+WHERE quantity = 0 AND sales_value > 0
+ORDER BY sales_value DESC
+),
+pcnt AS(
+SELECT
+	COUNT(*) AS total,
+	ROUND((100.0 * COUNT(*) FILTER (WHERE quantity = 0 AND sales_value > 0 )) / COUNT(*),5) AS pcnt
+FROM row_transaction_data
+)
+
+SELECT * FROM pcnt;
+
+
+-- quantity = 0 but sales value > 0 so -> flag
+-- INVESTIGATE REQUIRED
+
+
+-- ============================================================
+-- 9. CHECKING SALES_VALUE
+-- ============================================================
+
 
 SELECT
     MAX(sales_value) AS max_value,
@@ -120,99 +208,12 @@ SELECT * FROM pcnt;
 
 
 -- INVESTIGATE REQUIRED
--- ============================================================
--- 4. CHECKING QUANTITY
--- ============================================================
-
-SELECT
-    MAX(quantity) AS max_quantity,
-    MIN(quantity) AS min_quantity,
-    AVG(quantity) AS avg_quantity
-FROM row_transaction_data;
-
-WITH quantity AS(
-SELECT 
-	quantity,
-	COUNT(*) AS quantity_cnt,
-	SUM(sales_value) AS sales_value
-FROM row_transaction_data
-GROUP BY quantity
-)
-,
-zero_quantity AS (
-SELECT 	quantity,sales_value 
-FROM
-row_transaction_data
-WHERE quantity = 0 AND sales_value > 0
-ORDER BY sales_value DESC
-),
-pcnt AS(
-SELECT
-	COUNT(*) AS total,
-	ROUND((100.0 * COUNT(*) FILTER (WHERE quantity = 0 AND sales_value > 0 )) / COUNT(*),5) AS pcnt
-FROM row_transaction_data
-)
-
-SELECT * FROM pcnt;
-
-
-
-
--- quantity = 0 but sales value > 0 so -> flag
-
-SELECT *
-FROM row_transaction_data
-WHERE basket_id IN (
-    SELECT basket_id
-    FROM row_transaction_data
-    WHERE quantity = 0
-        AND sales_value > 0
-);
-
--- INVESTIGATE REQUIRED
--- ============================================================
--- 5. CHECKING DAY
--- ============================================================
-
-SELECT
-    MAX(day) AS max_day,
-    MIN(day) AS min_day
-FROM row_transaction_data;
 
 
 -- ============================================================
--- 6. CHECKING HOUSEHOLD_KEY
+-- 10. CHECKING STORE_ID
 -- ============================================================
 
-SELECT
-    MAX(household_key) AS max_household_key,
-    MIN(household_key) AS min_household_key
-FROM row_transaction_data;
-
-
--- ============================================================
--- 7. CHECKING BASKET_ID
--- ============================================================
-
-SELECT
-    MAX(basket_id) AS max_basket_id,
-    MIN(basket_id) AS min_basket_id
-FROM row_transaction_data;
-
-
--- ============================================================
--- 8. CHECKING PRODUCT_ID
--- ============================================================
-
-SELECT
-    MAX(product_id) AS max_product_id,
-    MIN(product_id) AS min_product_id
-FROM row_transaction_data;
-
-
--- ============================================================
--- 9. CHECKING STORE_ID
--- ============================================================
 
 SELECT
     MAX(store_id) AS max_store_id,
@@ -221,8 +222,9 @@ FROM row_transaction_data;
 
 
 -- ============================================================
--- 10. CHECKING RETAIL_DISC
+-- 11. CHECKING RETAIL_DISC
 -- ============================================================
+
 
 SELECT
     MAX(retail_disc) AS max_retail_disc,
@@ -236,43 +238,48 @@ SELECT *
 FROM row_transaction_data
 WHERE retail_disc > 0;
 
+WITH pcnt AS (
+SELECT COUNT(*) AS total,ROUND(100.0 * COUNT(*) FILTER(WHERE retail_disc > 0)/COUNT(*),5) AS positive_values
+FROM row_transaction_data
+)
+SELECT * FROM pcnt
+
 -- IVESTIGATE REQUIRED
 
 
 -- ===========================================================
--- CHECKING TRANS_TIME
+-- 12. CHECKING TRANS_TIME
 -- ===========================================================
+
+
 SELECT 
 	MAX(trans_time) AS max_trans_time,
 	MIN(trans_time) AS min_trans_time
 FROM row_transaction_data;
+
+
 -- ============================================================
--- 11. CHECKING WEEK_NUMBER
+-- 13. CHECKING WEEK_NUMBER
 -- ============================================================
 
 SELECT
     MAX(week_number) AS mx_week_number,
     MIN(week_number) AS min_week_number
-FROM row_transaction_data;
-
-
--- ============================================================
--- 12. CHECKING COUPON_DISC
--- ============================================================
-
-SELECT
-    MAX(coupon_disc) AS max_coupon_disc,
-    MIN(coupon_disc) AS min_disc,
-    AVG(coupon_disc) AS avg_coupon_disc
-FROM row_transaction_data;
-
+	FROM row_transaction_data;
 
 -- ============================================================
--- 13. CHECKING COUPON_MATCH_DISC
+-- 14. CHECKING COUPON_DISC
 -- ============================================================
 
-SELECT
-    MAX(coupon_match_disc) AS max_coupon_match_disc,
-    MIN(coupon_match_disc) AS min_coupon_match_disc,
-    AVG(coupon_match_disc) avg_coupon_match_disc
-FROM row_transaction_data;
+SELECT coupon_disc
+FROM row_transaction_data
+WHERE coupon_disc > 0
+
+-- ============================================================
+-- 15. CHECKING COUPON_MATCH_DISC
+-- ============================================================
+
+SELECT coupon_match_disc
+FROM row_transaction_data
+WHERE coupon_match_disc > 0;
+--===============================================================
